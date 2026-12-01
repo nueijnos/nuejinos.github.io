@@ -1,6 +1,6 @@
 # 손지은 블로그
 
-[블로그 바로가기](https://nueijnos.github.io/nuejinos.github.io/)
+<https://nueijnos.github.io/nuejinos.github.io/>
 
 글 목록과 소개로 구성한 개인 블로그입니다. 과목에 관계없이 글을 추가할 수 있습니다.
 
