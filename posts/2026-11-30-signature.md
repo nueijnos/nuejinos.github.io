@@ -51,3 +51,46 @@ k의 역원은 q를 법으로 계산한다. r 또는 s가 0이면 다른 임시�
 ## 임시값을 재사용하면 안 되는 이유
 
 k는 서명식에 개인키와 함께 들어간다. 서로 다른 메시지에 같은 k를 재사용하면 두 식의 관계에서 개인키가 노출될 수 있다. 계산을 마친 뒤에는 서명에 쓴 임시값 k를 다른 메시지에 다시 쓰지 않는다는 점까지 함께 기억해 두면 된다.
+
+## 파이썬으로 확인하기
+
+DSA 식을 따라가기 위해 작은 예제 값 p=23, q=11, g=4를 사용한다. x는 서명자의 개인키이고, 검증 함수에는 공개키 Y만 전달한다. `z=9`는 해시 처리 결과를 대신하는 연습용 정수이며, 실제 메시지 해시의 비트 길이 조정이나 실사용 매개변수를 구현한 예제는 아니다. Python 3.8 이상에서 실행한다.
+
+```python
+p, q, g = 23, 11, 4
+x = 3                       # 서명자의 개인키
+Y = pow(g, x, p)             # 서명자의 공개키
+z, k = 9, 6                  # 예제 해시 정수와 임시값
+
+r = pow(g, k, p) % q
+s = (pow(k, -1, q) * (z + x * r)) % q
+assert r != 0 and s != 0
+
+def verify(z, signature, public_key):
+    r, s = signature
+    if not (1 <= r < q and 1 <= s < q):
+        return False
+    w = pow(s, -1, q)
+    u1, u2 = (z * w) % q, (r * w) % q
+    v = (pow(g, u1, p) * pow(public_key, u2, p) % p) % q
+    return v == r
+
+signature = (r, s)
+print("공개키 Y:", Y)
+print("서명:", signature)
+print("원래 값 검증:", verify(z, signature, Y))
+print("변경한 값 검증:", verify(z + 1, signature, Y))
+```
+
+실행 결과:
+
+```text
+공개키 Y: 18
+서명: (2, 8)
+원래 값 검증: True
+변경한 값 검증: False
+```
+
+이 예제에서 해시 정수를 9에서 10으로 바꾸면 기존 서명은 검증을 통과하지 못한다. 다만 아주 작은 매개변수를 사용하므로 모든 변경을 탐지하는 안전성을 보여 주는 실험은 아니다. k를 고정한 것도 계산 확인을 위한 것이며, 여러 메시지에 재사용하면 안 된다.
+
+사용 함수: [Python 공식 문서 — pow](https://docs.python.org/3/library/functions.html#pow)
