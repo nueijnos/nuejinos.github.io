@@ -7,5 +7,6 @@ for p in sorted((root/'posts').glob('*.md')):
  post=json.loads(head);post['markdown']=body.strip();posts.append(post)
 order=['rsa','elgamal','signature','hash','pki','mac','diffie-hellman','ecc']
 posts.sort(key=lambda p:order.index(p['slug']) if p['slug'] in order else len(order))
+posts.sort(key=lambda p:p['date'].replace('.', '-'), reverse=True)
 (root/'posts.js').write_text('const POSTS = '+json.dumps(posts,ensure_ascii=False)+';',encoding='utf-8')
 print(f'Built {len(posts)} posts')

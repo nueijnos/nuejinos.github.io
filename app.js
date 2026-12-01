@@ -1,8 +1,71 @@
-const app=document.querySelector('#app');
-const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function tags(p){return '<div class="tags">'+p.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')+'</div>'}
-function home(){document.title='손지은 | 공부 기록';app.innerHTML=`<section class="intro"><div class="eyebrow">STUDY NOTES</div><h1>배운 내용을 정리합니다.</h1><p>컴퓨터보안 수업에서 다룬 개념과 계산을 기록합니다.</p></section><div class="toolbar"><span id="count">컴퓨터보안 · 8개의 글</span></div><section id="list" aria-live="polite"></section>`;list('')}
-function list(q){const found=POSTS.filter(p=>(p.title+' '+p.description+' '+p.tags.join(' ')).toLowerCase().includes(q.toLowerCase()));document.querySelector('#count').textContent=q?`${found.length}개의 검색 결과`:'컴퓨터보안 · 8개의 글';document.querySelector('#list').innerHTML=found.length?found.map(p=>`<article class="post-row"><time datetime="2026-11-30">${p.date}</time><div><h2><a href="#post/${p.slug}">${esc(p.title)}</a></h2><p>${esc(p.description)}</p>${tags(p)}</div></article>`).join(''):'<p class="empty">검색 결과가 없습니다. 다른 키워드로 검색해 보세요.</p>'}
-function article(slug){const i=POSTS.findIndex(p=>p.slug===slug);if(i<0){home();return}const p=POSTS[i];document.title=p.title+' | 손지은';app.innerHTML=`<a class="back" href="#">전체 글</a><div class="read-layout"><article><div class="article-head"><div class="eyebrow">컴퓨터보안</div><h1>${esc(p.title)}</h1><div class="meta">손지은 · ${p.date}</div>${tags(p)}</div><div class="body">${p.body}</div><div class="source">참고 자료 · 컴퓨터보안 수업 「${esc(p.source)}」<br>수업 내용을 바탕으로 정리한 학습 기록입니다.</div><div class="neighbors">${i>0?`<a href="#post/${POSTS[i-1].slug}"><span>이전 글</span>${esc(POSTS[i-1].title)}</a>`:'<div></div>'}${i<POSTS.length-1?`<a class="next" href="#post/${POSTS[i+1].slug}"><span>다음 글</span>${esc(POSTS[i+1].title)}</a>`:''}</div></article><aside><div class="sticky"><strong>이 글의 목차</strong><div id="toc"></div></div></aside></div>`;document.querySelectorAll('.body h2').forEach((h,n)=>{h.id='section-'+n;const a=document.createElement('a');a.href='#';a.textContent=h.textContent;a.onclick=e=>{e.preventDefault();h.scrollIntoView({behavior:'smooth'})};document.querySelector('#toc').append(a)});if(window.renderMathInElement)renderMathInElement(document.querySelector('.body'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,strict:false});}
-function route(){const path=location.hash.slice(1);if(path.startsWith('post/'))article(path.slice(5));else if(path==='about'){document.title='소개 | 손지은';app.innerHTML='<section class="about"><div class="eyebrow">ABOUT</div><h1>손지은</h1><p>계명대학교 컴퓨터공학전공.</p><p>수업에서 배운 개념과 계산 과정을 정리합니다. 이 블로그에는 컴퓨터보안의 공개키 암호, 인증, 키 합의 내용을 기록하고 있습니다.</p><a class="back" href="#">전체 글</a></section>'}else home();window.scrollTo(0,0)}
-function themeLabel(){document.querySelector('#theme').textContent=document.documentElement.dataset.theme==='dark'?'라이트 모드':'다크 모드'}document.querySelector('#theme').onclick=()=>{const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('theme',theme)}catch(e){}themeLabel()};themeLabel();addEventListener('hashchange',route);route();
+const app = document.querySelector('#app');
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+const postUrl = post => '#post/' + encodeURIComponent(post.slug);
+const dateMarkup = post => `<time datetime="${esc(post.date.replaceAll('.', '-'))}">${esc(post.date)}</time>`;
+
+function home() {
+  document.title = '손지은 블로그';
+  app.innerHTML = `<h1 class="sr-only">글 목록</h1><section class="post-list" aria-label="글 목록">${POSTS.map(post => `
+    <article class="post-row">
+      <h2><a href="${postUrl(post)}">${esc(post.title)}</a></h2>
+      <div class="post-meta">${dateMarkup(post)}${post.category ? `<span>${esc(post.category)}</span>` : ''}</div>
+    </article>`).join('') || '<p class="empty">아직 작성한 글이 없습니다.</p>'}</section>`;
+}
+
+function article(slug) {
+  const index = POSTS.findIndex(post => post.slug === slug);
+  if (index < 0) {
+    document.title = '글을 찾을 수 없습니다 | 손지은';
+    app.innerHTML = '<h1>글을 찾을 수 없습니다.</h1><a class="back" href="#">전체 글</a>';
+    return;
+  }
+  const post = POSTS[index];
+  document.title = post.title + ' | 손지은';
+  app.innerHTML = `<a class="back" href="#">← 전체 글</a>
+    <article>
+      <header class="article-head">
+        <h1>${esc(post.title)}</h1>
+        <div class="post-meta">${dateMarkup(post)}${post.category ? `<span>${esc(post.category)}</span>` : ''}</div>
+      </header>
+      <div class="body">${post.body}</div>
+      ${post.source ? `<p class="source">참고: ${post.category ? esc(post.category) + ' 강의자료 · ' : ''}${esc(post.source)}</p>` : ''}
+    </article>
+    <nav class="neighbors" aria-label="다른 글">
+      ${index > 0 ? `<a href="${postUrl(POSTS[index - 1])}"><span>이전 글</span>${esc(POSTS[index - 1].title)}</a>` : '<span></span>'}
+      ${index < POSTS.length - 1 ? `<a class="next" href="${postUrl(POSTS[index + 1])}"><span>다음 글</span>${esc(POSTS[index + 1].title)}</a>` : ''}
+    </nav>`;
+  if (window.renderMathInElement) {
+    renderMathInElement(document.querySelector('.body'), {
+      delimiters: [
+        {left: '\\[', right: '\\]', display: true},
+        {left: '\\(', right: '\\)', display: false},
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ],
+      throwOnError: false,
+      strict: false
+    });
+  }
+}
+
+function route() {
+  const path = location.hash.slice(1);
+  if (path.startsWith('post/')) {
+    let slug;
+    try { slug = decodeURIComponent(path.slice(5)); } catch { slug = ''; }
+    article(slug);
+  } else if (path === 'about') {
+    document.title = '소개 | 손지은';
+    app.innerHTML = '<section class="about"><h1>소개</h1><p>계명대학교 컴퓨터공학과 손지은입니다.</p></section>';
+  } else {
+    home();
+  }
+  document.querySelectorAll('.site-nav a').forEach(link => {
+    if (link.getAttribute('href') === (path === 'about' ? '#about' : '#')) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  window.scrollTo(0, 0);
+}
+
+addEventListener('hashchange', route);
+route();
