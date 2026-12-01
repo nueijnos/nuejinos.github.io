@@ -68,6 +68,15 @@ function article(slug, category = '') {
       ${index > 0 ? `<a href="${postUrl(posts[index - 1], category)}"><span>이전 글</span>${esc(posts[index - 1].title)}</a>` : '<span></span>'}
       ${index >= 0 && index < posts.length - 1 ? `<a class="next" href="${postUrl(posts[index + 1], category)}"><span>다음 글</span>${esc(posts[index + 1].title)}</a>` : ''}
     </nav>`;
+  if (window.hljs) {
+    document.querySelectorAll('.body pre code').forEach(code => {
+      const language = [...code.classList].find(name => name.startsWith('language-'))?.slice(9);
+      if (language && !['text', 'plaintext'].includes(language) && hljs.getLanguage(language)) {
+        hljs.highlightElement(code);
+      }
+      code.parentElement.tabIndex = 0;
+    });
+  }
   if (window.renderMathInElement) {
     renderMathInElement(document.querySelector('.body'), {
       delimiters: [
